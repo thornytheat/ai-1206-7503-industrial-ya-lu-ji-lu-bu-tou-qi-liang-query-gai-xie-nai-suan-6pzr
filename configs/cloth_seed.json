@@ -1,0 +1,79 @@
+{
+  "edition_id": "cloth-dict-2026.06-r1",
+  "author": "dewatering-process-team",
+  "notes": "Mineral tailings dewatering press filter cloth initial dictionary",
+  "syn_edges": [
+    {"src": "750B", "dst": "丙纶复丝斜纹", "weight": -0.18, "relation": "GRADE_TO_SPEC", "polymer_tag": "PP", "min_perm_l_m2_s": 60.0, "max_perm_l_m2_s": 140.0},
+    {"src": "750A", "dst": "丙纶复丝平纹", "weight": -0.22, "relation": "GRADE_TO_SPEC", "polymer_tag": "PP", "min_perm_l_m2_s": 40.0, "max_perm_l_m2_s": 100.0},
+    {"src": "621", "dst": "涤纶短纤斜纹", "weight": -0.20, "relation": "GRADE_TO_SPEC", "polymer_tag": "PET", "min_perm_l_m2_s": 150.0, "max_perm_l_m2_s": 320.0},
+    {"src": "108", "dst": "锦纶单丝斜纹", "weight": -0.25, "relation": "GRADE_TO_SPEC", "polymer_tag": "PA", "min_perm_l_m2_s": 210.0, "max_perm_l_m2_s": 450.0},
+    {"src": "丙纶", "dst": "PP", "weight": -0.10, "relation": "ALIAS", "polymer_tag": "PP", "min_perm_l_m2_s": 10.0, "max_perm_l_m2_s": 1200.0},
+    {"src": "PP", "dst": "聚丙烯滤布", "weight": -0.15, "relation": "CANONICAL", "polymer_tag": "PP", "min_perm_l_m2_s": 10.0, "max_perm_l_m2_s": 1200.0},
+    {"src": "涤纶", "dst": "PET", "weight": -0.10, "relation": "ALIAS", "polymer_tag": "PET", "min_perm_l_m2_s": 10.0, "max_perm_l_m2_s": 1200.0},
+    {"src": "PET", "dst": "聚酯滤布", "weight": -0.15, "relation": "CANONICAL", "polymer_tag": "PET", "min_perm_l_m2_s": 10.0, "max_perm_l_m2_s": 1200.0},
+    {"src": "锦纶", "dst": "PA", "weight": -0.10, "relation": "ALIAS", "polymer_tag": "PA", "min_perm_l_m2_s": 10.0, "max_perm_l_m2_s": 1200.0},
+    {"src": "特氟龙", "dst": "PTFE", "weight": -0.12, "relation": "ALIAS", "polymer_tag": "PTFE", "min_perm_l_m2_s": 5.0, "max_perm_l_m2_s": 800.0},
+    {"src": "丙纶复丝斜纹", "dst": "PP-TWILL-MULTI", "weight": -0.16, "relation": "CANONICAL", "polymer_tag": "PP", "min_perm_l_m2_s": 55.0, "max_perm_l_m2_s": 150.0},
+    {"src": "涤纶短纤斜纹", "dst": "PET-TWILL-STAPLE", "weight": -0.16, "relation": "CANONICAL", "polymer_tag": "PET", "min_perm_l_m2_s": 140.0, "max_perm_l_m2_s": 330.0},
+    {"src": "锦纶单丝斜纹", "dst": "PA-TWILL-MONO", "weight": -0.16, "relation": "CANONICAL", "polymer_tag": "PA", "min_perm_l_m2_s": 200.0, "max_perm_l_m2_s": 460.0},
+    {"src": "斜纹", "dst": "2/1斜纹", "weight": -0.24, "relation": "WEAVE_DETAIL", "polymer_tag": "ANY", "min_perm_l_m2_s": 10.0, "max_perm_l_m2_s": 1500.0},
+    {"src": "缎纹", "dst": "易卸饼压光缎纹", "weight": -0.19, "relation": "WEAVE_DETAIL", "polymer_tag": "ANY", "min_perm_l_m2_s": 10.0, "max_perm_l_m2_s": 1200.0}
+  ],
+  "policy_windows": [
+    {
+      "policy_id": "POL-PA-ACID-2026Q2",
+      "version": 1,
+      "polymer_family": "PA",
+      "ph_min": 0.0,
+      "ph_max": 4.5,
+      "max_temp_c": 105.0,
+      "start_utc": "2026-01-01T00:00:00Z",
+      "end_utc": "2026-07-01T00:00:00Z",
+      "action": "BLOCK",
+      "severity": "HIGH"
+    },
+    {
+      "policy_id": "POL-PA-ACID-2026Q3",
+      "version": 2,
+      "polymer_family": "PA",
+      "ph_min": 0.0,
+      "ph_max": 4.8,
+      "max_temp_c": 95.0,
+      "start_utc": "2026-07-01T00:00:00Z",
+      "end_utc": "2027-01-01T00:00:00Z",
+      "action": "BLOCK",
+      "severity": "HIGH"
+    },
+    {
+      "policy_id": "POL-PET-FUME-ACID-2026",
+      "version": 1,
+      "polymer_family": "PET",
+      "ph_min": 0.0,
+      "ph_max": 1.0,
+      "max_temp_c": 120.0,
+      "start_utc": "2026-01-01T00:00:00Z",
+      "end_utc": "2026-12-31T23:59:59Z",
+      "action": "BLOCK",
+      "severity": "HIGH"
+    },
+    {
+      "policy_id": "POL-PP-HIGH-TEMP-2026",
+      "version": 1,
+      "polymer_family": "PP",
+      "ph_min": 0.0,
+      "ph_max": 0.8,
+      "max_temp_c": 95.0,
+      "start_utc": "2026-01-01T00:00:00Z",
+      "end_utc": "2027-01-01T00:00:00Z",
+      "action": "WARN",
+      "severity": "MEDIUM"
+    }
+  ],
+  "catalog_candidates": [
+    {"sku": "PP-750B-250M", "polymer": "PP", "weave": "TWILL", "perm_l_m2_s": 92.0, "micron_um": 61.0, "base_logit": 4.2},
+    {"sku": "PP-750A-300M", "polymer": "PP", "weave": "PLAIN", "perm_l_m2_s": 68.0, "micron_um": 48.0, "base_logit": 3.4},
+    {"sku": "PET-621-200M", "polymer": "PET", "weave": "TWILL", "perm_l_m2_s": 185.0, "micron_um": 75.0, "base_logit": 3.8},
+    {"sku": "PA-108-150M", "polymer": "PA", "weave": "TWILL", "perm_l_m2_s": 265.0, "micron_um": 106.0, "base_logit": 3.6},
+    {"sku": "PTFE-901-400M", "polymer": "PTFE", "weave": "SATIN", "perm_l_m2_s": 42.0, "micron_um": 38.0, "base_logit": 2.9}
+  ]
+}

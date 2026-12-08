@@ -1,0 +1,52 @@
+[
+  {
+    "case_id": "DQ-001",
+    "engineer_role": "铜矿酸性浸出压滤班长",
+    "query": "\ufeff７５０Ｂ　丙纶\u200b斜纹 250目 18CFM 耐H₂SO₄ 🧪",
+    "slurry_ph": 1.8,
+    "slurry_temp_c": 62.0,
+    "eval_time_utc": "2026-06-15T08:00:00Z",
+    "expected_polymer": "PP",
+    "notes": "含UTF-8 BOM、全角数字字母、零宽空格、下标符号与四字节Emoji"
+  },
+  {
+    "case_id": "DQ-002",
+    "engineer_role": "稀土酸溶滤机工艺员",
+    "query": "108锦纶单丝斜纹 150目 52CFM 强酸压滤",
+    "slurry_ph": 1.2,
+    "slurry_temp_c": 55.0,
+    "eval_time_utc": "2026-06-15T08:00:00+08:00",
+    "expected_polymer": "PA",
+    "notes": "锦纶PA在pH 1.2强酸中发生水解溶胀错配，应触发强制拦截"
+  },
+  {
+    "case_id": "DQ-003",
+    "engineer_role": "磷石膏洗涤压滤值班长",
+    "query": "621涤纶短纤斜纹 75μm 185L/m²/s 发烟浓硫酸",
+    "slurry_ph": 0.4,
+    "slurry_temp_c": 78.0,
+    "eval_time_utc": "2026-07-01T00:00:00Z",
+    "expected_polymer": "PET",
+    "notes": "检验半开窗口边界时刻2026-07-01T00:00:00Z与PET强酸溶胀拦截"
+  },
+  {
+    "case_id": "DQ-004",
+    "engineer_role": "铁精矿脱水工艺员",
+    "query": "PP 缎纹 400目 40L/m2/s 110℃ 高温浆料",
+    "slurry_ph": 6.5,
+    "slurry_temp_c": 110.0,
+    "eval_time_utc": "2026-06-20T12:00:00Z",
+    "expected_polymer": "PP",
+    "notes": "丙纶超过95℃耐温上限触发热溶胀告警/拦截，并推荐PTFE替代"
+  },
+  {
+    "case_id": "DQ-005",
+    "engineer_role": "外采杂项查询",
+    "query": "咖啡机滤纸 蓝牙温控支架 🚚",
+    "slurry_ph": 7.0,
+    "slurry_temp_c": 25.0,
+    "eval_time_utc": "2026-06-15T08:00:00Z",
+    "expected_polymer": "UNKNOWN",
+    "notes": "分布外OOD无关检索词，应由自由能门限拒识"
+  }
+]

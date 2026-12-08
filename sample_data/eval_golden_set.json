@@ -1,0 +1,37 @@
+[
+  {
+    "query_id": "EVAL-01",
+    "query_text": "750B丙纶斜纹 250目",
+    "predictions": ["PP-750B-250M", "PP-750A-300M", "PET-621-200M"],
+    "relevant_grades": {"PP-750B-250M": 2.0, "PP-750A-300M": 1.0},
+    "bucket_tag": "STANDARD"
+  },
+  {
+    "query_id": "EVAL-02",
+    "query_text": "耐王水PTFE压光缎纹",
+    "predictions": ["PP-750B-250M", "PTFE-901-400M"],
+    "relevant_grades": {"PTFE-901-400M": 2.0},
+    "bucket_tag": "ACID_SAFE"
+  },
+  {
+    "query_id": "EVAL-03",
+    "query_text": "未录入冷门特种陶瓷滤片",
+    "predictions": ["PP-750B-250M"],
+    "relevant_grades": {},
+    "bucket_tag": "EMPTY_RELEVANT_SET"
+  },
+  {
+    "query_id": "EVAL-04",
+    "query_text": "全阻断高腐蚀工况无推荐",
+    "predictions": [],
+    "relevant_grades": {"PTFE-901-400M": 1.0},
+    "bucket_tag": "EMPTY_PREDICTIONS"
+  },
+  {
+    "query_id": "EVAL-05",
+    "query_text": "强酸禁用锦纶负样本桶",
+    "predictions": ["PA-108-150M", "PET-621-200M"],
+    "relevant_grades": {"PA-108-150M": 0.0, "PET-621-200M": 0.0},
+    "bucket_tag": "ALL_NEGATIVE_BUCKET"
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "schema_version": "2026.06",
+  "beam_width": 4,
+  "max_rewrite_steps": 4,
+  "length_penalty_alpha": 0.65,
+  "no_repeat_ngram_size": 2,
+  "calibration": {
+    "temperature": 1.35,
+    "energy_threshold": -1.8,
+    "min_confidence": 0.36
+  },
+  "polymer_limits": {
+    "PP": {"ph_min": 0.5, "ph_max": 14.0, "max_temp_c": 95.0, "blocked_agents": ["HNO3", "OLEUM", "AQUA_REGIA"]},
+    "PET": {"ph_min": 1.0, "ph_max": 10.5, "max_temp_c": 120.0, "alkali_temp_cutoff_c": 50.0, "blocked_agents": ["CONC_H2SO4", "NAOH_HOT", "AQUA_REGIA"]},
+    "PA": {"ph_min": 4.5, "ph_max": 13.5, "max_temp_c": 105.0, "blocked_agents": ["H2SO4", "HCL", "HNO3", "HF", "AQUA_REGIA"]},
+    "PTFE": {"ph_min": 0.0, "ph_max": 14.0, "max_temp_c": 240.0, "blocked_agents": []},
+    "PVDF": {"ph_min": 0.5, "ph_max": 12.0, "max_temp_c": 135.0, "blocked_agents": ["NAOH_HOT"]}
+  }
+}

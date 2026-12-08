@@ -1,0 +1,18 @@
+services:
+  filter-cloth-query:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "20003:8000"
+    environment:
+      FCQ_HOST: "0.0.0.0"
+      FCQ_PORT: "8000"
+      FCQ_DB_PATH: "/tmp/filter_cloth_rollout.sqlite"
+      FCQ_RULES_PATH: "/app/configs/filter_rules.json"
+      FCQ_SEED_PATH: "/app/configs/cloth_seed.json"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3

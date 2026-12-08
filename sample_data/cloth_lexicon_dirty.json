@@ -1,0 +1,41 @@
+{
+  "cyclic_syn_edges": [
+    {"src": "丙纶", "dst": "PP", "weight": -0.10, "relation": "ALIAS", "polymer_tag": "PP", "min_perm_l_m2_s": 10.0, "max_perm_l_m2_s": 1200.0},
+    {"src": "PP", "dst": "聚丙烯", "weight": -0.12, "relation": "ALIAS", "polymer_tag": "PP", "min_perm_l_m2_s": 10.0, "max_perm_l_m2_s": 1200.0},
+    {"src": "聚丙烯", "dst": "丙纶", "weight": -0.14, "relation": "CYCLE_BACK", "polymer_tag": "PP", "min_perm_l_m2_s": 10.0, "max_perm_l_m2_s": 1200.0},
+    {"src": "750B", "dst": "丙纶", "weight": -0.15, "relation": "GRADE_TO_POLYMER", "polymer_tag": "PP", "min_perm_l_m2_s": 60.0, "max_perm_l_m2_s": 140.0},
+    {"src": "750B", "dst": "750B", "weight": -0.05, "relation": "SELF_LOOP", "polymer_tag": "PP", "min_perm_l_m2_s": 60.0, "max_perm_l_m2_s": 140.0},
+    {"src": "聚丙烯", "dst": "PP-TWILL-MULTI", "weight": -0.20, "relation": "CANONICAL", "polymer_tag": "PP", "min_perm_l_m2_s": 55.0, "max_perm_l_m2_s": 150.0}
+  ],
+  "overlapping_policy_windows": [
+    {
+      "policy_id": "POL-PET-ACID-V1",
+      "version": 1,
+      "polymer_family": "PET",
+      "ph_min": 0.0,
+      "ph_max": 2.0,
+      "max_temp_c": 110.0,
+      "start_utc": "2026-05-01T00:00:00Z",
+      "end_utc": "2026-08-01T00:00:00Z",
+      "action": "BLOCK",
+      "severity": "HIGH"
+    },
+    {
+      "policy_id": "POL-PET-ACID-V2-OVERLAP",
+      "version": 2,
+      "polymer_family": "PET",
+      "ph_min": 0.0,
+      "ph_max": 1.5,
+      "max_temp_c": 100.0,
+      "start_utc": "2026-07-15T00:00:00Z",
+      "end_utc": "2026-09-01T00:00:00Z",
+      "action": "WARN",
+      "severity": "MEDIUM"
+    }
+  ],
+  "extreme_logit_probes": [
+    {"probe_id": "OVERFLOW_POS", "logits": [500.0, 498.5, -500.0], "temperature": 1.0},
+    {"probe_id": "UNDERFLOW_NEG", "logits": [-500.0, -502.0, -505.0], "temperature": 1.0},
+    {"probe_id": "OOD_FLAT_NOISE", "logits": [-4.2, -4.4, -4.3], "temperature": 1.35}
+  ]
+}
