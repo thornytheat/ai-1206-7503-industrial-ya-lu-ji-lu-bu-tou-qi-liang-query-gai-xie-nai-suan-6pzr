@@ -11,6 +11,7 @@ from pathlib import Path
 from filter_cloth_query.acid_swell_guard import AcidSwellGuardService, PolicyWindow
 from filter_cloth_query.cloth_dict_rollout import StaleVersionConflictError
 from filter_cloth_query.cloth_query_parser import verify_span_roundtrip
+from filter_cloth_query.eval_rollout_governance import EvalRolloutGovernanceService
 from filter_cloth_query.filter_prob_cal import verify_against_decimal_oracle
 from filter_cloth_query.pipeline import FilterClothQueryEngine
 from filter_cloth_query.weave_syn_graph import SynEdge, WeaveSynGraphService
@@ -125,6 +126,60 @@ def run_degraded() -> dict[str, object]:
             engine.close()
 
 
+def run_governance_demo(db_path: str = ":memory:") -> dict[str, object]:
+    """Drive the four governance constraints end-to-end on the bundled scenario file."""
+    root = _project_root()
+    scenario_path = root / "sample_data" / "eval_governance_scenario.json"
+    engine = FilterClothQueryEngine(db_path=db_path)
+    try:
+        scenario = json.loads(scenario_path.read_text(encoding="utf-8"))
+        report_v1 = engine.governance_compare_file(scenario_path)
+        report_id = str(scenario["comparison_id"])
+        check_v1 = engine.run_governance_action("check", report_id=report_id)
+
+        # An annotation withdrawal lands concurrently with the release window.
+        withdrawal = engine.run_governance_action(
+            "withdraw",
+            query_id="Q-WITH-01",
+            idempotency_key="wd-Q-WITH-01-demo",
+            note="label provenance challenged during release review",
+        )
+        check_after_withdrawal = engine.run_governance_action("check", report_id=report_id)
+
+        # Replaying the identical withdrawal request must not apply a second time.
+        withdrawal_retry = engine.run_governance_action(
+            "withdraw",
+            query_id="Q-WITH-01",
+            idempotency_key="wd-Q-WITH-01-demo",
+        )
+
+        # Rebuild the report after the withdrawal: the affected work condition is removed from
+        # the batch rather than silently averaged around. Fully-labeled strata stay citable,
+        # while the unlabeled emerging condition remains quarantined inside its own stratum.
+        rebased_batch = [
+            row for row in scenario["batch"]
+            if row.get("stratum_tag") != "HIGH_TEMP_CAUSTIC"
+        ]
+        report_v2 = engine.run_governance_action(
+            "compare",
+            comparison_id=f"{report_id}-rebased",
+            baseline_edition_id=str(scenario["baseline_edition_id"]),
+            candidate_edition_id=str(scenario["candidate_edition_id"]),
+            batch=rebased_batch,
+        )
+        return {
+            "mode": "governance-demo",
+            "initial_report": report_v1,
+            "initial_citation_check": check_v1,
+            "withdrawal": withdrawal,
+            "withdrawal_retry": withdrawal_retry,
+            "citation_check_after_withdrawal": check_after_withdrawal,
+            "rebased_report": report_v2,
+        }
+    finally:
+        engine.close()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="filter_cloth_query.cli", description="Industrial filter cloth query CLI")
     parser.add_argument("--db-path", default=":memory:", help="SQLite WAL path or :memory:")
@@ -132,6 +187,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("demo", help="Run clean end-to-end demonstration")
     sub.add_parser("degraded", help="Run dirty/degraded boundary scenarios")
+    sub.add_parser("governance-demo", help="Run eval citation governance scenario demo")
 
     p_exp = sub.add_parser("expand", help="Parse, normalize, rewrite, guard, and calibrate a query")
     p_exp.add_argument("--query", required=True)
@@ -162,6 +218,8 @@ def main(argv: list[str] | None = None) -> int:
         out = run_demo(db_path=args.db_path)
     elif args.command == "degraded":
         out = run_degraded()
+    elif args.command == "governance-demo":
+        out = run_governance_demo(db_path=args.db_path)
     else:
         engine = FilterClothQueryEngine(db_path=args.db_path)
         try:

@@ -19,6 +19,7 @@
 - `cloth_dict_rollout`：基于 SQLite WAL `BEGIN IMMEDIATE` 乐观版本锁的词典发布、灰度与回滚控制，并向图规划、溶胀门控与日志模块广播配置失效。
 - `weave_trace_log`：SHA-256 哈希链审计日志、配置指纹摘要缓存与临时文件 `fsync` + `os.replace` 原子 JSON 导出。
 - `cloth_offline_eval`：计算 MRR、NDCG@k、Recall@k 及 PR-AUC 代理指标，显式隔离无相关文档、空预测与全负样本分桶。
+- `eval_rollout_governance`：同一批样本在同一标注版本下对新旧词典配对评测，管理标注修订/撤回生命周期与幂等键，按工况（stratum）裁决哪些结论仍能作为词典发版依据；撤回与发版并发时通过单库 `BEGIN IMMEDIATE` 事务保证引用失效的原子性。
 
 ## 快速运行
 
@@ -29,6 +30,9 @@ PYTHONPATH=src python3 -m unittest discover -s tests -p "test_*.py" -v
 # 运行端到端常规与退化演示
 PYTHONPATH=src python3 -m filter_cloth_query.cli demo
 PYTHONPATH=src python3 -m filter_cloth_query.cli degraded
+
+# 运行标注撤回/幂等更正/工况级引用裁决治理演示
+PYTHONPATH=src python3 -m filter_cloth_query.cli governance-demo
 
 # 启动标准库 HTTP API 服务（默认端口 8000，容器映射 20003:8000）
 PYTHONPATH=src python3 -m filter_cloth_query.server --host 0.0.0.0 --port 8000
@@ -44,4 +48,8 @@ PYTHONPATH=src python3 -m filter_cloth_query.server --host 0.0.0.0 --port 8000
 - `POST /api/calibrate/score`：独立执行极值平移概率校准与自由能 OOD 判定
 - `POST /api/rollout/transition`：发布草稿、推进灰度、正式生效或回滚词典版本
 - `POST /api/eval/run`：运行离线评测数据集并返回分桶统计
+- `POST /api/eval/annotation/correct`：以幂等键提交标注更正（同一请求重试只生效一次）
+- `POST /api/eval/annotation/withdraw`：撤回标注并原子失效所有引用它的报告
+- `POST /api/eval/governance/compare`：同批样本同版标注的新旧词典配对评测与工况级引用裁决
+- `POST /api/eval/governance/check`：发版前复核报告当前是否仍可引用
 - `POST /api/trace/export`：原子导出 SHA-256 哈希链审计日志

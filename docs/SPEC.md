@@ -52,3 +52,11 @@
   - $\text{NDCG}@k = \frac{\text{DCG}@k}{\text{IDCG}@k}$，其中 $\text{DCG}@k = \sum_{i=1}^{\min(k, |P|)} \frac{2^{\text{rel}_i} - 1}{\log_2(i + 1)}$
   - $\text{Recall}@k = \frac{|\text{TopK} \cap R^+|}{|R^+|}$
 - 退化状态码：`EMPTY_RELEVANT_SET`、`EMPTY_PREDICTIONS`、`ALL_NEGATIVE_BUCKET` 均返回确定性数值 `0.0` 并在汇总中单独计桶，绝不抛出 `ZeroDivisionError`。
+
+### 1.9 `eval_rollout_governance`
+- 配对评测契约：同一 `comparison_id` 下，基线与候选词典必须对**同一批样本**与**同一标注修订号** `label_revision` 计分；无召回（空预测）查询以 `EMPTY_PREDICTIONS` 零分进入可引用分母，禁止剔除，另以 `zero_recall_rate` 显式披露。
+- 标注生命周期：`eval_annotation_ledger` 每查询单行，`lifecycle ∈ {ACTIVE, WITHDRAWN}`，更正单调递增 `revision`；`eval_annotation_events.idempotency_key` 为唯一约束，同一键重放返回 `replayed=true` 且不产生新修订（同一笔标注更正重试只生效一次）。
+- 引用与失效：报告与查询级引用持久化于同一 SQLite 库。撤回/更正事务（`BEGIN IMMEDIATE` + 进程内 `RLock` 串行化）提交时，同步把所有引用该查询的 `PUBLISHED` 报告级联置为 `INVALIDATED` 并写入 `invalidated_reason = LABEL_WITHDRAWAL|LABEL_CORRECTION:<query_id>`。
+- 发布原子性：服务在同一把写锁临界区内完成"读标注快照 → 配对评分 → 发布提交"，并把评分时刻每个批次查询的 `(revision, lifecycle)` 快照传入发布事务；事务内逐查询复核：`ACTIVE` 标注的修订号或生命周期发生任何变化、或评分时已为 `WITHDRAWN`，整体回滚并抛 `CitationInvalidAtCommitError`（HTTP 409）。`MISSING`（未标注）在提交时仍缺失则允许发布，仅隔离其工况；若期间被补标则同样回滚。由此保证"撤回一旦生效，引用过它的旧结论不能再用于发版"，且并发下不存在撤回与发布交错成功。
+- 工况（stratum）级裁决：任一查询出现 `LABEL_WITHDRAWN` / `LABEL_MISSING` / `EMPTY_RELEVANT_SET` / `ALL_NEGATIVE_BUCKET` 时，其所属工况整体判 `UNCITABLE` 并隔离，不参与汇总均值，避免略过难例把退步算成进步；其余标注齐全工况保持 `CITABLE`。报告顶层 `verdict` 仅在至少存在一个可引用工况时为 `CITABLE`，可引用工况清单显式列于 `citable_strata`。撤回生效后的批次必须剔除受影响工况后重建报告，系统不会静默丢弃撤回证据继续发布。
+- 不可写路径降级与 1.6 一致：目标 SQLite 不可创建时切换 `:memory:`，返回 `fallback_mode = "MEMORY_FALLBACK"` 与 `DB_PATH_UNWRITABLE_FALLBACK` 告警。

@@ -94,7 +94,7 @@ class TestEndToEnd(unittest.TestCase):
 
     def test_cli_demo_and_degraded_subcommands_return_valid_json(self) -> None:
         root = _project_root()
-        for subcmd in ("demo", "degraded", "evaluate"):
+        for subcmd in ("demo", "degraded", "governance-demo", "evaluate"):
             proc = subprocess.run(
                 [sys.executable, "-m", "filter_cloth_query.cli", subcmd],
                 cwd=str(root),
@@ -211,6 +211,91 @@ class TestEndToEnd(unittest.TestCase):
                 server.shutdown()
                 server.engine.close()  # type: ignore[attr-defined]
                 server.server_close()
+
+
+    def test_http_server_governance_endpoints_withdraw_and_check(self) -> None:
+        server = create_http_server(host="127.0.0.1", port=0, db_path=":memory:")
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            def post(path: str, payload: dict[str, object]) -> tuple[int, dict[str, object]]:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}{path}",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=3) as resp:
+                        return resp.status, json.loads(resp.read().decode("utf-8"))
+                except urllib.error.HTTPError as http_err:
+                    return http_err.code, json.loads(http_err.read().decode("utf-8"))
+
+            status, _ = post(
+                "/api/eval/annotation/correct",
+                {
+                    "query_id": "Q-G1",
+                    "relevant_grades": {"PP-1": 1.0},
+                    "stratum_tag": "STRATUM_HTTP",
+                    "idempotency_key": "idem-g1",
+                },
+            )
+            self.assertEqual(status, 200)
+
+            status, report = post(
+                "/api/eval/governance/compare",
+                {
+                    "comparison_id": "HTTP-GOV-1",
+                    "baseline_edition_id": "dict-old",
+                    "candidate_edition_id": "dict-new",
+                    "batch": [
+                        {
+                            "query_id": "Q-G1",
+                            "stratum_tag": "STRATUM_HTTP",
+                            "baseline_predictions": ["X"],
+                            "candidate_predictions": ["PP-1"],
+                        }
+                    ],
+                },
+            )
+            self.assertEqual(status, 200)
+            self.assertEqual(report["citable_strata"], ["STRATUM_HTTP"])
+
+            # Idempotent replay with the same key must keep the first revision's grades.
+            _, replay = post(
+                "/api/eval/annotation/correct",
+                {
+                    "query_id": "Q-G1",
+                    "relevant_grades": {"PP-9": 9.0},
+                    "stratum_tag": "STRATUM_HTTP",
+                    "idempotency_key": "idem-g1",
+                },
+            )
+            self.assertTrue(replay["replayed"])
+            self.assertEqual(replay["record"]["relevant_grades"], {"PP-1": 1.0})
+
+            _, check_before = post("/api/eval/governance/check", {"report_id": "HTTP-GOV-1"})
+            self.assertTrue(check_before["citable"])
+
+            _, withdrawal = post(
+                "/api/eval/annotation/withdraw", {"query_id": "Q-G1", "idempotency_key": "idem-wd-1"}
+            )
+            self.assertEqual(withdrawal["invalidated_report_ids"], ["HTTP-GOV-1"])
+
+            _, check_after = post("/api/eval/governance/check", {"report_id": "HTTP-GOV-1"})
+            self.assertFalse(check_after["citable"])
+            self.assertEqual(check_after["status"], "INVALIDATED")
+
+            status_bad, bad_body = post(
+                "/api/eval/annotation/withdraw", {"query_id": "Q-G1", "idempotency_key": "idem-wd-2"}
+            )
+            self.assertEqual(status_bad, 422)
+            self.assertEqual(bad_body["error"], "DOMAIN_VALIDATION_ERROR")
+        finally:
+            server.shutdown()
+            server.engine.close()  # type: ignore[attr-defined]
+            server.server_close()
 
 
 if __name__ == "__main__":

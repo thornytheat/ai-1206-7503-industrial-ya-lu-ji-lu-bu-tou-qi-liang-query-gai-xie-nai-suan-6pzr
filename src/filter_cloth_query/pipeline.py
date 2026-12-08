@@ -11,6 +11,7 @@ from filter_cloth_query.airperm_unit_norm import AirPermUnitNormService
 from filter_cloth_query.cloth_dict_rollout import ClothDictRolloutService
 from filter_cloth_query.cloth_offline_eval import ClothOfflineEvalService, EvalSample
 from filter_cloth_query.cloth_query_parser import ClothQueryParserService, TokenKind
+from filter_cloth_query.eval_rollout_governance import EvalRolloutGovernanceService
 from filter_cloth_query.filter_prob_cal import CalibrationConfig, FilterProbCalService
 from filter_cloth_query.weave_syn_graph import SynEdge, WeaveSynGraphService
 from filter_cloth_query.weave_trace_log import WeaveTraceLogService
@@ -67,9 +68,12 @@ class FilterClothQueryEngine:
             swell_guard=self.swell_guard,
             trace_log=self.trace_log,
         )
+        governance_db = ":memory:" if str(db_path) == ":memory:" else str(Path(db_path).with_suffix(".governance.sqlite"))
+        self.governance = EvalRolloutGovernanceService(db_path=governance_db, k=5)
         self._bootstrap_seed_edition()
 
     def close(self) -> None:
+        self.governance.close()
         self.rollout.close()
 
     @staticmethod
@@ -350,3 +354,55 @@ class FilterClothQueryEngine:
             for row in rows
         ]
         return self.evaluator.evaluate_dataset(samples, k=k).to_dict()
+
+    def governance_compare_file(self, scenario_path: str | Path) -> dict[str, object]:
+        """Seed annotations from a scenario file, run the paired A/B comparison, and return the report."""
+        scenario = json.loads(Path(scenario_path).read_text(encoding="utf-8"))
+        for annotation in scenario.get("annotations", []):
+            self.governance.correct_annotation(
+                query_id=str(annotation["query_id"]),
+                relevant_grades={str(sku): float(rel) for sku, rel in annotation["relevant_grades"].items()},
+                stratum_tag=str(annotation["stratum_tag"]),
+                idempotency_key=str(annotation["idempotency_key"]),
+            )
+        report = self.governance.run_comparison(
+            comparison_id=str(scenario["comparison_id"]),
+            baseline_edition_id=str(scenario["baseline_edition_id"]),
+            candidate_edition_id=str(scenario["candidate_edition_id"]),
+            batch=list(scenario["batch"]),
+        )
+        return report.to_dict()
+
+    def run_governance_action(self, action: str, **kwargs: object) -> dict[str, object]:
+        """Dispatch annotation correction, withdrawal, comparison, or citation-check operations."""
+        act = action.lower().strip()
+        if act == "correct":
+            result = self.governance.correct_annotation(
+                query_id=str(kwargs["query_id"]),
+                relevant_grades=dict(kwargs["relevant_grades"]),  # type: ignore[arg-type]
+                stratum_tag=str(kwargs["stratum_tag"]),
+                idempotency_key=str(kwargs["idempotency_key"]),
+                actor=str(kwargs.get("actor", "annotation-reviewer")),
+                note=str(kwargs.get("note", "annotation correction")),
+            )
+            return result.to_dict()
+        if act == "withdraw":
+            result = self.governance.withdraw_annotation(
+                query_id=str(kwargs["query_id"]),
+                idempotency_key=str(kwargs["idempotency_key"]),
+                actor=str(kwargs.get("actor", "annotation-reviewer")),
+                note=str(kwargs.get("note", "annotation withdrawn")),
+            )
+            return result.to_dict()
+        if act == "compare":
+            report = self.governance.run_comparison(
+                comparison_id=str(kwargs["comparison_id"]),
+                baseline_edition_id=str(kwargs["baseline_edition_id"]),
+                candidate_edition_id=str(kwargs["candidate_edition_id"]),
+                batch=list(kwargs["batch"]),  # type: ignore[arg-type]
+                persist=bool(kwargs.get("persist", True)),
+            )
+            return report.to_dict()
+        if act == "check":
+            return self.governance.check_citation(str(kwargs["report_id"])).to_dict()
+        raise ValueError(f"Unsupported governance action: {action}")

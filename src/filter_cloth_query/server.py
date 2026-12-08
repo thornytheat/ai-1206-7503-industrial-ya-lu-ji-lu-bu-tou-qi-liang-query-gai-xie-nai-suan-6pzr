@@ -18,6 +18,10 @@ from filter_cloth_query.cloth_dict_rollout import (
 )
 from filter_cloth_query.cloth_offline_eval import EvalSample
 from filter_cloth_query.cloth_query_parser import ClothQueryParseError
+from filter_cloth_query.eval_rollout_governance import (
+    CitationInvalidAtCommitError,
+    InvalidAnnotationTransitionError,
+)
 from filter_cloth_query.pipeline import FilterClothQueryEngine
 from filter_cloth_query.weave_syn_graph import CyclicRewriteGraphError
 from filter_cloth_query.weave_trace_log import TraceExportError
@@ -31,6 +35,10 @@ ROUTES_CATALOG: list[dict[str, str]] = [
     {"method": "POST", "path": "/api/calibrate/score", "summary": "Calibrate candidate logits and detect OOD noise"},
     {"method": "POST", "path": "/api/rollout/transition", "summary": "Publish, canary, activate, or rollback edition"},
     {"method": "POST", "path": "/api/eval/run", "summary": "Evaluate MRR, NDCG@k, Recall@k with empty-set isolation"},
+    {"method": "POST", "path": "/api/eval/annotation/correct", "summary": "Idempotently correct an annotation revision"},
+    {"method": "POST", "path": "/api/eval/annotation/withdraw", "summary": "Withdraw an annotation and invalidate citing reports"},
+    {"method": "POST", "path": "/api/eval/governance/compare", "summary": "Paired dictionary A/B report with per-stratum citation verdict"},
+    {"method": "POST", "path": "/api/eval/governance/check", "summary": "Re-check whether a published report still supports rollout"},
     {"method": "POST", "path": "/api/trace/export", "summary": "Atomically export SHA-256 hash-chained trace log"},
 ]
 
@@ -208,6 +216,89 @@ class FilterClothHTTPHandler(BaseHTTPRequestHandler):
                     self._send_json(200, report.to_dict())
                     return
 
+                if path == "/api/eval/annotation/correct":
+                    query_id = body.get("query_id")
+                    grades = body.get("relevant_grades")
+                    stratum_tag = body.get("stratum_tag")
+                    idem = body.get("idempotency_key")
+                    if (
+                        not isinstance(query_id, str)
+                        or not isinstance(grades, dict)
+                        or not isinstance(stratum_tag, str)
+                        or not isinstance(idem, str)
+                    ):
+                        self._send_json(
+                            400,
+                            {"error": "INVALID_INPUT", "detail": "'query_id', 'relevant_grades', 'stratum_tag', and 'idempotency_key' are required"},
+                        )
+                        return
+                    result = self.engine.run_governance_action(
+                        "correct",
+                        query_id=query_id,
+                        relevant_grades={str(k_): float(v_) for k_, v_ in grades.items()},
+                        stratum_tag=stratum_tag,
+                        idempotency_key=idem,
+                        actor=str(body.get("actor", "http-reviewer")),
+                        note=str(body.get("note", "http annotation correction")),
+                    )
+                    self._send_json(200, result)
+                    return
+
+                if path == "/api/eval/annotation/withdraw":
+                    query_id = body.get("query_id")
+                    idem = body.get("idempotency_key")
+                    if not isinstance(query_id, str) or not isinstance(idem, str):
+                        self._send_json(
+                            400,
+                            {"error": "INVALID_INPUT", "detail": "'query_id' and 'idempotency_key' strings are required"},
+                        )
+                        return
+                    result = self.engine.run_governance_action(
+                        "withdraw",
+                        query_id=query_id,
+                        idempotency_key=idem,
+                        actor=str(body.get("actor", "http-reviewer")),
+                        note=str(body.get("note", "http annotation withdrawal")),
+                    )
+                    self._send_json(200, result)
+                    return
+
+                if path == "/api/eval/governance/compare":
+                    comparison_id = body.get("comparison_id")
+                    batch = body.get("batch")
+                    baseline_edition_id = body.get("baseline_edition_id")
+                    candidate_edition_id = body.get("candidate_edition_id")
+                    if (
+                        not isinstance(comparison_id, str)
+                        or not isinstance(batch, list)
+                        or not isinstance(baseline_edition_id, str)
+                        or not isinstance(candidate_edition_id, str)
+                    ):
+                        self._send_json(
+                            400,
+                            {"error": "INVALID_INPUT", "detail": "'comparison_id', 'baseline_edition_id', 'candidate_edition_id', and 'batch' list are required"},
+                        )
+                        return
+                    result = self.engine.run_governance_action(
+                        "compare",
+                        comparison_id=comparison_id,
+                        baseline_edition_id=baseline_edition_id,
+                        candidate_edition_id=candidate_edition_id,
+                        batch=batch,
+                        persist=bool(body.get("persist", True)),
+                    )
+                    self._send_json(200, result)
+                    return
+
+                if path == "/api/eval/governance/check":
+                    report_id = body.get("report_id")
+                    if not isinstance(report_id, str):
+                        self._send_json(400, {"error": "INVALID_INPUT", "detail": "'report_id' string is required"})
+                        return
+                    result = self.engine.run_governance_action("check", report_id=report_id)
+                    self._send_json(200, result)
+                    return
+
                 if path == "/api/trace/export":
                     output_path = body.get("output_path", "/tmp/filter_cloth_trace.json")
                     fallback_path = body.get("fallback_path")
@@ -221,12 +312,18 @@ class FilterClothHTTPHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "NOT_FOUND", "path": path})
         except StaleVersionConflictError as exc:
             self._send_json(409, {"error": "STALE_VERSION_CONFLICT", "detail": str(exc)})
+        except CitationInvalidAtCommitError as exc:
+            self._send_json(
+                409,
+                {"error": "CITATION_INVALID_AT_COMMIT", "detail": str(exc), "stale_citations": exc.stale_citations},
+            )
         except (
             ClothQueryParseError,
             AirPermUnitError,
             CyclicRewriteGraphError,
             WindowOverlapError,
             InvalidRolloutTransitionError,
+            InvalidAnnotationTransitionError,
             ValueError,
             TypeError,
         ) as exc:

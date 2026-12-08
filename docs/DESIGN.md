@@ -16,6 +16,7 @@
 | `cloth_dict_rollout` | SQLite 乐观锁发版灰度回滚与缓存失效 | `CLI rollout` / `POST /api/rollout/transition` | `src/filter_cloth_query/cloth_dict_rollout/service.py` | `tests/test_cloth_dict_rollout.py` |
 | `weave_trace_log` | SHA-256 哈希链审计日志与原子导出 | `POST /api/trace/export` | `src/filter_cloth_query/weave_trace_log/service.py` | `tests/test_weave_trace_log.py` |
 | `cloth_offline_eval` | MRR / NDCG@k / Recall@k 离线评测 | `CLI evaluate` / `POST /api/eval/run` | `src/filter_cloth_query/cloth_offline_eval/service.py` | `tests/test_cloth_offline_eval.py` |
+| `eval_rollout_governance` | 标注生命周期、幂等更正撤回与工况级引用裁决 | `CLI governance-demo` / `POST /api/eval/governance/*` | `src/filter_cloth_query/eval_rollout_governance/service.py` | `tests/test_eval_rollout_governance.py` |
 
 ## 3. 关键边界条件与防错设计
 | 边界场景 | 潜在风险 | 本项目设计策略 | 代码实现 | 验证测试 |
@@ -26,10 +27,14 @@
 | 极端 Logits 溢出与未校准分布外高置信误判 | `exp(±500)` 溢出为 NaN/Inf，随机噪声被高概率放行 | 采用局部最大值平移 LogSumExp/Softmax 并对齐高精度 Decimal；按温度校准与 Helmholtz 自由能阈值拒识 | `src/filter_cloth_query/filter_prob_cal/service.py` | `tests/test_filter_prob_cal.py` |
 | 多客户端并发提交词典版本或回滚 | 陈旧版本覆盖新发布版本并沿用旧缓存 | SQLite WAL 事务内执行 `BEGIN IMMEDIATE` 与 `version_seq` 乐观锁比对，发版/回滚同步广播清除下游缓存 | `src/filter_cloth_query/cloth_dict_rollout/service.py` | `tests/test_cloth_dict_rollout.py` |
 | 离线评测集中存在无正样本、空预测或全负分桶 | `IDCG=0` 引发除零或全负桶掩盖真实检索缺陷 | 显式划分 `EMPTY_RELEVANT_SET`、`EMPTY_PREDICTIONS` 与 `ALL_NEGATIVE_BUCKET` 三态并独立计数 | `src/filter_cloth_query/cloth_offline_eval/service.py` | `tests/test_cloth_offline_eval.py` |
+| 标注撤回/更正与报告发布并发，旧结论被继续引用 | 撤回生效后引用它的报告仍用于发版，证据失真 | 标注台账、报告与引用关系同库存取，`RLock` 临界区覆盖"评分快照→发布提交"；撤回事务级联失效报告，发布事务携带评分时刻 `(revision, lifecycle)` 快照逐查询复核，撤回或漂移整体回滚（`CitationInvalidAtCommitError`，409） | `src/filter_cloth_query/eval_rollout_governance/store.py` | `tests/test_eval_rollout_governance.py` |
+| 同一笔标注更正被超时重试重复提交 | 修订号被重复推进、报告被反复失效 | `eval_annotation_events.idempotency_key` 唯一约束，重放走同一事务回滚路径并回传首次结果（`replayed=true`） | `src/filter_cloth_query/eval_rollout_governance/store.py` | `tests/test_eval_rollout_governance.py` |
+| 临近发版部分工况来不及补标 | 停用整份报告拖累证据齐全工况，或略过难例把退步算成进步 | 按工况（stratum）裁决：含任一不可引用查询的工况整体隔离并披露原因，齐全工况保持可引用，汇总均值只在可引用池上计算，空召回查询零分计入 | `src/filter_cloth_query/eval_rollout_governance/service.py` | `tests/test_eval_rollout_governance.py` |
 
 ## 4. 核心一致性与工程不变式
 - **版本单调与缓存同步失效**：`cloth_dict_rollout` 每次状态跃迁（草稿发布、灰度调整、正式激活或回滚）都会在事务提交成功后计算新的 `config_hash`，并立即失效 `weave_syn_graph`、`acid_swell_guard` 与 `weave_trace_log` 持有的旧配置缓存。
-- **有向无环依赖约束**：八个子包仅通过各自的 `__init__.py`、`contracts.py` 与 `service.py` 对外暴露能力，禁止跨子包穿透导入内部私有实现，顶层 `pipeline.py` 串联全流程。
+- **有向无环依赖约束**：九个子包仅通过各自的 `__init__.py`、`contracts.py` 与 `service.py` 对外暴露能力，禁止跨子包穿透导入内部私有实现，顶层 `pipeline.py` 串联全流程。
+- **引用可裁决不变式**：任何 `PUBLISHED` 报告在被查询时，其每条引用都必须能在标注台账中匹配到同修订号的 `ACTIVE` 标注；撤回/更正一旦提交，引用它的报告在同一事务内转为 `INVALIDATED`，且只有 `citable_strata` 内的工况允许进入发版证据汇总。
 - **确定性与原子持久化**：不依赖随机种子漂移或外网接口；所有回执导出先写入同目录临时文件并执行 `os.fsync` 后再通过 `os.replace` 原子替换；SQLite 路径不可写时安全降级为内存模式并附带明确告警码。
 
 ## 5. 当前范围与运行边界

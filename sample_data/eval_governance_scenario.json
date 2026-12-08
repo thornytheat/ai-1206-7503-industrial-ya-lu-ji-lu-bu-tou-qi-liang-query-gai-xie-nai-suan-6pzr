@@ -1,0 +1,121 @@
+{
+  "comparison_id": "cloth-ab-2026.12-rc1",
+  "baseline_edition_id": "cloth-dict-2026.06-r1",
+  "candidate_edition_id": "cloth-dict-2026.12-r2",
+  "k": 5,
+  "annotations": [
+    {
+      "query_id": "Q-ACID-01",
+      "stratum_tag": "ACID_DEWATERING",
+      "relevant_grades": {"PTFE-901-400M": 2.0, "PP-750B-250M": 1.0},
+      "idempotency_key": "seed-Q-ACID-01"
+    },
+    {
+      "query_id": "Q-ACID-02",
+      "stratum_tag": "ACID_DEWATERING",
+      "relevant_grades": {"PA-108-150M": 1.0},
+      "idempotency_key": "seed-Q-ACID-02"
+    },
+    {
+      "query_id": "Q-TAIL-01",
+      "stratum_tag": "TAILINGS_FILTRATION",
+      "relevant_grades": {"PP-750A-300M": 2.0, "PP-750B-250M": 1.0},
+      "idempotency_key": "seed-Q-TAIL-01"
+    },
+    {
+      "query_id": "Q-TAIL-02",
+      "stratum_tag": "TAILINGS_FILTRATION",
+      "relevant_grades": {"PET-621-200M": 1.0},
+      "idempotency_key": "seed-Q-TAIL-02"
+    },
+    {
+      "query_id": "Q-FINE-01",
+      "stratum_tag": "FINE_COAL_RECOVERY",
+      "relevant_grades": {"PP-750B-250M": 2.0},
+      "idempotency_key": "seed-Q-FINE-01"
+    },
+    {
+      "query_id": "Q-FINE-02",
+      "stratum_tag": "FINE_COAL_RECOVERY",
+      "relevant_grades": {"PET-621-200M": 1.0},
+      "idempotency_key": "seed-Q-FINE-02"
+    },
+    {
+      "query_id": "Q-WITH-01",
+      "stratum_tag": "HIGH_TEMP_CAUSTIC",
+      "relevant_grades": {"PTFE-901-400M": 1.0},
+      "idempotency_key": "seed-Q-WITH-01"
+    },
+    {
+      "query_id": "Q-WITH-02",
+      "stratum_tag": "HIGH_TEMP_CAUSTIC",
+      "relevant_grades": {"PP-750A-300M": 1.0},
+      "idempotency_key": "seed-Q-WITH-02"
+    }
+  ],
+  "batch": [
+    {
+      "query_id": "Q-ACID-01",
+      "query_text": "耐王水PTFE压光缎纹 400目",
+      "stratum_tag": "ACID_DEWATERING",
+      "baseline_predictions": ["PP-750B-250M", "PA-108-150M"],
+      "candidate_predictions": ["PTFE-901-400M", "PP-750B-250M"]
+    },
+    {
+      "query_id": "Q-ACID-02",
+      "query_text": "浓酸工况锦纶斜纹替代料",
+      "stratum_tag": "ACID_DEWATERING",
+      "baseline_predictions": ["PA-108-150M"],
+      "candidate_predictions": ["PA-108-150M", "PET-621-200M"]
+    },
+    {
+      "query_id": "Q-TAIL-01",
+      "query_text": "尾矿脱水 750A丙纶平纹 300目",
+      "stratum_tag": "TAILINGS_FILTRATION",
+      "baseline_predictions": ["PP-750B-250M", "PP-750A-300M"],
+      "candidate_predictions": ["PP-750A-300M", "PP-750B-250M"]
+    },
+    {
+      "query_id": "Q-TAIL-02",
+      "query_text": "涤纶621斜纹 200目 尾矿",
+      "stratum_tag": "TAILINGS_FILTRATION",
+      "baseline_predictions": ["PP-750B-250M"],
+      "candidate_predictions": ["PET-621-200M", "PP-750B-250M"]
+    },
+    {
+      "query_id": "Q-FINE-01",
+      "query_text": "细煤回收 250目丙纶复丝",
+      "stratum_tag": "FINE_COAL_RECOVERY",
+      "baseline_predictions": [],
+      "candidate_predictions": ["PP-750B-250M"]
+    },
+    {
+      "query_id": "Q-FINE-02",
+      "query_text": "细煤压滤 涤纶短纤 200目",
+      "stratum_tag": "FINE_COAL_RECOVERY",
+      "baseline_predictions": ["PET-621-200M"],
+      "candidate_predictions": ["PP-750A-300M", "PET-621-200M"]
+    },
+    {
+      "query_id": "Q-WITH-01",
+      "query_text": "高温强碱 特氟龙压滤布",
+      "stratum_tag": "HIGH_TEMP_CAUSTIC",
+      "baseline_predictions": ["PTFE-901-400M"],
+      "candidate_predictions": ["PTFE-901-400M"]
+    },
+    {
+      "query_id": "Q-WITH-02",
+      "query_text": "高温碱洗 丙纶平纹滤布",
+      "stratum_tag": "HIGH_TEMP_CAUSTIC",
+      "baseline_predictions": ["PP-750A-300M"],
+      "candidate_predictions": []
+    },
+    {
+      "query_id": "Q-UNLABELED-01",
+      "query_text": "临近发版未补标的新工况",
+      "stratum_tag": "EMERGING_CLOTH_GRADE",
+      "baseline_predictions": ["PP-750B-250M"],
+      "candidate_predictions": ["PET-621-200M"]
+    }
+  ]
+}
